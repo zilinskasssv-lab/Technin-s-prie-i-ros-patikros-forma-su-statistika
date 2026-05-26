@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Techninės Priežiūros Patikros Forma</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Pridedame FontAwesome ikonoms -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Animacijos perėjimams tarp žingsnių */
+        .step-container {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .step-container.active {
+            display: block;
+            opacity: 1;
+            animation: fadeIn 0.4s ease-in-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Paslėpti standartinius radio mygtukus, stilizuojame korteles per peer klasę */
+        input[type="radio"]:checked + div {
+            border-color: #2563eb; /* Tailwind blue-600 */
+            background-color: #eff6ff; /* Tailwind blue-50 */
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.1), 0 2px 4px -1px rgba(37, 99, 235, 0.06);
+        }
+        input[type="radio"]:checked + div .icon-container {
+            color: #2563eb;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white rounded-xl shadow-lg w-full max-w-3xl overflow-hidden">
+        
+        <!-- Formos Antraštė -->
+        <div class="bg-slate-800 p-6 text-white text-center">
+            <h2 class="text-2xl font-semibold tracking-wide">Objekto Patikros Aktas</h2>
+            <p class="text-slate-300 text-sm mt-1">Techninės priežiūros vertinimas</p>
+        </div>
+
+        <!-- Progreso indikatorius -->
+        <div class="px-8 pt-6 pb-2">
+            <div class="flex items-center justify-between relative">
+                <!-- Linija fone -->
+                <div class="absolute left-0 top-1/2 transform -translate-y-1/2 w-full h-1 bg-slate-200 z-0 rounded"></div>
+                <!-- Progresuojanti linija -->
+                <div id="progress-line" class="absolute left-0 top-1/2 transform -translate-y-1/2 h-1 bg-blue-600 z-0 rounded transition-all duration-300" style="width: 0%;"></div>
+                
+                <!-- Žingsnių burbulai -->
+                <div class="step-indicator relative z-10 w-8 h-8 rounded-full font-bold flex items-center justify-center bg-blue-600 text-white border-4 border-white transition-colors" data-step="1">1</div>
+                <div class="step-indicator relative z-10 w-8 h-8 rounded-full font-bold flex items-center justify-center bg-slate-200 text-slate-500 border-4 border-white transition-colors" data-step="2">2</div>
+                <div class="step-indicator relative z-10 w-8 h-8 rounded-full font-bold flex items-center justify-center bg-slate-200 text-slate-500 border-4 border-white transition-colors" data-step="3">3</div>
+                <div class="step-indicator relative z-10 w-8 h-8 rounded-full font-bold flex items-center justify-center bg-slate-200 text-slate-500 border-4 border-white transition-colors" data-step="4">4</div>
+            </div>
+            <div class="flex items-center justify-between text-xs font-medium text-slate-500 mt-2 px-1">
+                <span>Etapas</span>
+                <span>Sauga</span>
+                <span>Dokumentai</span>
+                <span>Suvestinė</span>
+            </div>
+        </div>
+
+        <!-- Formos Turinys -->
+        <form id="multiStepForm" class="p-8" onsubmit="return false;">
+            
+            <!-- 1 Žingsnis -->
+            <div class="step-container active" id="step1">
+                <h3 class="text-lg font-medium text-slate-800 mb-4">1. Kuris statybų etapas šiuo metu vykdomas?</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="phase" value="Zemes darbai" class="sr-only">
+                        <div class="border-2 border-slate-200 rounded-lg p-5 hover:border-blue-300 transition-all text-center h-full flex flex-col justify-center items-center">
+                            <i class="fa-solid fa-trowel-bricks text-3xl text-slate-400 mb-3 icon-container transition-colors"></i>
+                            <span class="block font-medium text-slate-700">Žemės darbai ir pamatai</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="phase" value="Konstrukcijos" class="sr-only">
+                        <div class="border-2 border-slate-200 rounded-lg p-5 hover:border-blue-300 transition-all text-center h-full flex flex-col justify-center items-center">
+                            <i class="fa-solid fa-building text-3xl text-slate-400 mb-3 icon-container transition-colors"></i>
+                            <span class="block font-medium text-slate-700">Karkaso montavimas</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="phase" value="Apdaila" class="sr-only">
+                        <div class="border-2 border-slate-200 rounded-lg p-5 hover:border-blue-300 transition-all text-center h-full flex flex-col justify-center items-center">
+                            <i class="fa-solid fa-paint-roller text-3xl text-slate-400 mb-3 icon-container transition-colors"></i>
+                            <span class="block font-medium text-slate-700">Apdaila ir inžinerija</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 2 Žingsnis -->
+            <div class="step-container" id="step2">
+                <h3 class="text-lg font-medium text-slate-800 mb-4">2. Kaip vertinate darbų saugą objekte?</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="safety" value="Atitinka" class="sr-only">
+                        <div class="border-2 border-slate-200 rounded-lg p-5 hover:border-blue-300 transition-all text-center h-full flex flex-col justify-center items-center">
+                            <i class="fa-solid fa-check-circle text-3xl text-slate-400 mb-3 icon-container transition-colors"></i>
+                            <span class="block font-medium text-slate-700">Atitinka reikalavimus</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="safety" value="Smulkus pažeidimai" class="sr-only">
+                        <div class="border-2 border-slate-200 rounded-lg p-5 hover:border-blue-300 transition-all text-center h-full flex flex-col justify-center items-center">
+                            <i class="fa-solid fa-triangle-exclamation text-3xl text-slate-400 mb-3 icon-container transition-colors"></i>
+                            <span class="block font-medium text-slate-700">Yra smulkių pažeidimų</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="safety" value="Kritiniai" class="sr-only">
+                        <div class="border-2 border-slate-200 rounded-lg p-5 hover:border-blue-300 transition-all text-center h-full flex flex-col justify-center items-center text-red-500">
+                            <i class="fa-solid fa-skull-crossbones text-3xl text-slate-400 mb-3 icon-container transition-colors"></i>
+                            <span class="block font-medium text-slate-700">Kritiniai pažeidimai (Stabdomi darbai)</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 3 Žingsnis -->
+            <div class="step-container" id="step3">
+                <h3 class="text-lg font-medium text-slate-800 mb-4">3. Statybos dokumentacijos būklė?</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="docs" value="Pateikta" class="sr-only">
+                        <div class="border-2 border-slate-200 rounded-lg p-5 hover:border-blue-300 transition-all text-center h-full flex flex-col justify-center items-center">
+                            <i class="fa-solid fa-folder-open text-3xl text-slate-400 mb-3 icon-container transition-colors"></i>
+                            <span class="block font-medium text-slate-700">Pateikta visa apimtimi</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="docs" value="Truksta" class="sr-only">
+                        <div class="border-2 border-slate-200 rounded-lg p-5 hover:border-blue-300 transition-all text-center h-full flex flex-col justify-center items-center">
+                            <i class="fa-solid fa-file-circle-exclamation text-3xl text-slate-400 mb-3 icon-container transition-colors"></i>
+                            <span class="block font-medium text-slate-700">Trūksta medžiagų sertifikatų/aktų</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="docs" value="Nevedama" class="sr-only">
+                        <div class="border-2 border-slate-200 rounded-lg p-5 hover:border-blue-300 transition-all text-center h-full flex flex-col justify-center items-center">
+                            <i class="fa-solid fa-book-journal-whills text-3xl text-slate-400 mb-3 icon-container transition-colors"></i>
+                            <span class="block font-medium text-slate-700">Žurnalai nepildomi</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 4 Žingsnis (Suvestinė) -->
+            <div class="step-container" id="step4">
+                <h3 class="text-lg font-medium text-slate-800 mb-4">4. Suvestinė prieš siunčiant</h3>
+                <div class="bg-slate-50 p-6 rounded-lg border border-slate-200 mb-4">
+                    <ul class="space-y-3 text-sm text-slate-700">
+                        <li class="flex justify-between border-b pb-2">
+                            <span class="font-semibold">Vykdomas etapas:</span>
+                            <span id="summary-phase" class="text-blue-600 font-medium">-</span>
+                        </li>
+                        <li class="flex justify-between border-b pb-2">
+                            <span class="font-semibold">Darbų sauga:</span>
+                            <span id="summary-safety" class="text-blue-600 font-medium">-</span>
+                        </li>
+                        <li class="flex justify-between">
+                            <span class="font-semibold">Dokumentacija:</span>
+                            <span id="summary-docs" class="text-blue-600 font-medium">-</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Papildomos pastabos (neprivaloma):</label>
+                    <textarea id="notes" name="notes" class="w-full border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" rows="3" placeholder="Įveskite pastabas..."></textarea>
+                </div>
+            </div>
+            
+            <!-- Klaidos pranešimas -->
+            <p id="error-message" class="text-red-500 text-sm mt-4 hidden font-medium">Prašome pasirinkti vieną iš variantų.</p>
+
+            <!-- Navigacijos Mygtukai -->
+            <div class="mt-8 flex justify-between items-center border-t border-slate-200 pt-6">
+                <button type="button" id="btn-back" class="hidden px-6 py-2.5 bg-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-300 transition-colors focus:ring-4 focus:ring-slate-100 outline-none">
+                    <i class="fa-solid fa-arrow-left mr-2"></i> Atgal
+                </button>
+                <div class="flex-grow"></div>
+                <button type="button" id="btn-next" class="px-6 py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm focus:ring-4 focus:ring-blue-200 outline-none">
+                    Toliau <i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+                <button type="button" id="btn-submit" class="hidden px-6 py-2.5 bg-emerald-600 text-white font-medium rounded-lg hover:bg-emerald-700 transition-colors shadow-sm focus:ring-4 focus:ring-emerald-200 outline-none">
+                    Siųsti Aktą <i class="fa-solid fa-check ml-2"></i>
+                </button>
+            </div>
+        </form>
+
+        <!-- Sėkmės pranešimas -->
+        <div id="success-message" class="hidden p-12 text-center">
+            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-slate-800 mb-2">Aktas išsiųstas</h3>
+            <p class="text-slate-600">Patikros duomenys sėkmingai išsaugoti sistemoje.</p>
+            <button onclick="location.reload()" class="mt-6 px-6 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 transition-colors">
+                Pildyti naują
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const totalSteps = 4;
+            let currentStep = 1;
+
+            const btnNext = document.getElementById('btn-next');
+            const btnBack = document.getElementById('btn-back');
+            const btnSubmit = document.getElementById('btn-submit');
+            const errorMessage = document.getElementById('error-message');
+            const form = document.getElementById('multiStepForm');
+            const successContainer = document.getElementById('success-message');
+            const notesField = document.getElementById('notes');
+
+            const indicators = document.querySelectorAll('.step-indicator');
+            const progressLine = document.getElementById('progress-line');
+
+            function getStepInputName(step) {
+                switch(step) {
+                    case 1: return 'phase';
+                    case 2: return 'safety';
+                    case 3: return 'docs';
+                    default: return null;
+                }
+            }
+
+            function validateStep() {
+                if (currentStep === 4) return true; // Paskutinis žingsnis nereikalauja radio validacijos (tik text area)
+                
+                const inputName = getStepInputName(currentStep);
+                const selected = document.querySelector(`input[name="${inputName}"]:checked`);
+                
+                if (!selected) {
+                    errorMessage.classList.remove('hidden');
+                    return false;
+                }
+                
+                errorMessage.classList.add('hidden');
+                return true;
+            }
+
+            function updateSummary() {
+                if(currentStep === 4) {
+                    document.getElementById('summary-phase').textContent = document.querySelector('input[name="phase"]:checked')?.value || '-';
+                    document.getElementById('summary-safety').textContent = document.querySelector('input[name="safety"]:checked')?.value || '-';
+                    document.getElementById('summary-docs').textContent = document.querySelector('input[name="docs"]:checked')?.value || '-';
+                }
+            }
+
+            function updateUI() {
+                // Rodyti/Slėpti žingsnius
+                document.querySelectorAll('.step-container').forEach((el, index) => {
+                    if (index + 1 === currentStep) {
+                        el.classList.add('active');
+                    } else {
+                        el.classList.remove('active');
+                    }
+                });
+
+                // Mygtukų būsenos
+                btnBack.classList.toggle('hidden', currentStep === 1);
+                
+                if (currentStep === totalSteps) {
+                    btnNext.classList.add('hidden');
+                    btnSubmit.classList.remove('hidden');
+                    updateSummary();
+                } else {
+                    btnNext.classList.remove('hidden');
+                    btnSubmit.classList.add('hidden');
+                }
+
+                // Progreso juosta
+                indicators.forEach((ind, index) => {
+                    const stepNum = index + 1;
+                    if (stepNum < currentStep) {
+                        ind.className = 'step-indicator relative z-10 w-8 h-8 rounded-full font-bold flex items-center justify-center bg-blue-600 text-white border-4 border-white transition-colors';
+                        ind.innerHTML = '<i class="fa-solid fa-check text-sm"></i>';
+                    } else if (stepNum === currentStep) {
+                        ind.className = 'step-indicator relative z-10 w-8 h-8 rounded-full font-bold flex items-center justify-center bg-blue-600 text-white border-4 border-white transition-colors ring-4 ring-blue-100';
+                        ind.innerHTML = stepNum;
+                    } else {
+                        ind.className = 'step-indicator relative z-10 w-8 h-8 rounded-full font-bold flex items-center justify-center bg-slate-200 text-slate-500 border-4 border-white transition-colors';
+                        ind.innerHTML = stepNum;
+                    }
+                });
+
+                const progressPercentage = ((currentStep - 1) / (totalSteps - 1)) * 100;
+                progressLine.style.width = `${progressPercentage}%`;
+            }
+
+            // Įvykių klausytojai
+            btnNext.addEventListener('click', () => {
+                if (validateStep()) {
+                    currentStep++;
+                    updateUI();
+                }
+            });
+
+            btnBack.addEventListener('click', () => {
+                if (currentStep > 1) {
+                    currentStep--;
+                    errorMessage.classList.add('hidden');
+                    updateUI();
+                }
+            });
+
+            btnSubmit.addEventListener('click', async () => {
+                // Pakeičiame mygtuko išvaizdą į krovimo būseną
+                btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Siunčiama...';
+                btnSubmit.disabled = true;
+
+                // Surenkame formos duomenis
+                const phase = document.querySelector('input[name="phase"]:checked')?.value || '';
+                const safety = document.querySelector('input[name="safety"]:checked')?.value || '';
+                const docs = document.querySelector('input[name="docs"]:checked')?.value || '';
+                const notes = notesField?.value || document.querySelector('textarea')?.value || '';
+
+                // Generuojame esamo laiko žymą ISO formatu
+                const currentTimestamp = new Date().toISOString();
+
+                // Suformuojame JSON struktūrą n8n workflow'ui
+                const payload = {
+                    timestamp: currentTimestamp,
+                    phase: phase,
+                    safety: safety,
+                    docs: docs,
+                    notes: notes
+                };
+
+                try {
+                    const webhookUrl = 'https://pjk50.app.n8n.cloud/webhook/45795399-5a43-4ce2-8872-a2e50f2c338f';
+
+                    const response = await fetch(webhookUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        // Jei n8n priėmė duomenis, rodome sėkmės pranešimą
+                        form.classList.add('hidden');
+                        document.querySelector('.px-8.pt-6.pb-2').classList.add('hidden');
+                        successContainer.classList.remove('hidden');
+                    } else {
+                        alert('Klaida: Serveris grąžino ' + response.status + ' statusą.');
+                        btnSubmit.innerHTML = 'Siųsti Aktą <i class="fa-solid fa-check ml-2"></i>';
+                        btnSubmit.disabled = false;
+                    }
+                } catch (error) {
+                    console.error('Siuntimo klaida:', error);
+                    alert('Nepavyko išsiųsti duomenų. Patikrinkite interneto ryšį arba Webhook URL.');
+                    btnSubmit.innerHTML = 'Siųsti Aktą <i class="fa-solid fa-check ml-2"></i>';
+                    btnSubmit.disabled = false;
+                }
+            });
+            
+            // Slepiame klaidą vartotojui pasirinkus opciją
+            form.addEventListener('change', (e) => {
+                if(e.target.type === 'radio') {
+                    errorMessage.classList.add('hidden');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

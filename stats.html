@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patikrų statistika</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    .card { background: white; border: 1px solid rgb(226 232 240); border-radius: 0.75rem; }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen p-4">
+  <div class="max-w-6xl mx-auto space-y-4">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-semibold text-slate-900">Patikrų statistika</h1>
+        <p class="text-slate-600 text-sm mt-1">
+          Duomenys iš Google Sheets per n8n webhook (GET JSON).
+        </p>
+      </div>
+      <div class="flex gap-2">
+        <button id="btn-refresh" class="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors">
+          Atnaujinti
+        </button>
+        <a href="./index.html" class="px-4 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 font-medium hover:bg-slate-50 transition-colors">
+          Atgal į formą
+        </a>
+      </div>
+    </div>
+
+    <div class="card p-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="text-sm text-slate-600">
+          Šaltinis:
+          <span class="font-mono text-slate-800 break-all" id="source-url"></span>
+        </div>
+        <div class="text-sm text-slate-600">
+          Paskutinis atnaujinimas: <span class="font-medium text-slate-800" id="last-refresh">-</span>
+        </div>
+      </div>
+      <div id="status" class="mt-3 text-sm text-slate-700"></div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="card p-4">
+        <div class="text-xs text-slate-500">Įrašų skaičius</div>
+        <div class="text-2xl font-semibold text-slate-900 mt-1" id="kpi-total">-</div>
+      </div>
+      <div class="card p-4">
+        <div class="text-xs text-slate-500">Su laiko žyma</div>
+        <div class="text-2xl font-semibold text-slate-900 mt-1" id="kpi-with-ts">-</div>
+      </div>
+      <div class="card p-4">
+        <div class="text-xs text-slate-500">Be laiko žymos</div>
+        <div class="text-2xl font-semibold text-slate-900 mt-1" id="kpi-no-ts">-</div>
+      </div>
+      <div class="card p-4">
+        <div class="text-xs text-slate-500">Naujausias įrašas</div>
+        <div class="text-sm font-medium text-slate-900 mt-2 leading-5" id="kpi-latest">-</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="card p-4 lg:col-span-1">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold text-slate-900">Statybos etapas</h2>
+        </div>
+        <div class="mt-3">
+          <canvas id="chart-phase" height="240"></canvas>
+        </div>
+      </div>
+
+      <div class="card p-4 lg:col-span-1">
+        <h2 class="font-semibold text-slate-900">Darbų sauga</h2>
+        <div class="mt-3">
+          <canvas id="chart-safety" height="240"></canvas>
+        </div>
+      </div>
+
+      <div class="card p-4 lg:col-span-1">
+        <h2 class="font-semibold text-slate-900">Dokumentacija</h2>
+        <div class="mt-3">
+          <canvas id="chart-docs" height="240"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-4">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="font-semibold text-slate-900">Paskutiniai įrašai</h2>
+        <div class="text-xs text-slate-500">Rodoma iki 25</div>
+      </div>
+      <div class="overflow-auto mt-3">
+        <table class="min-w-full text-sm">
+          <thead class="text-left text-slate-500 border-b">
+            <tr>
+              <th class="py-2 pr-3 whitespace-nowrap">Laiko žyma</th>
+              <th class="py-2 pr-3 whitespace-nowrap">Etapas</th>
+              <th class="py-2 pr-3 whitespace-nowrap">Sauga</th>
+              <th class="py-2 pr-3 whitespace-nowrap">Dokumentai</th>
+              <th class="py-2 pr-3 min-w-[24rem]">Pastabos</th>
+            </tr>
+          </thead>
+          <tbody id="rows" class="text-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WEBHOOK_GET_URL = 'https://pjk50.app.n8n.cloud/webhook/fa95f938-0684-42e7-bc71-a7581e2d7bb1';
+
+    const el = {
+      sourceUrl: document.getElementById('source-url'),
+      lastRefresh: document.getElementById('last-refresh'),
+      status: document.getElementById('status'),
+      kpiTotal: document.getElementById('kpi-total'),
+      kpiWithTs: document.getElementById('kpi-with-ts'),
+      kpiNoTs: document.getElementById('kpi-no-ts'),
+      kpiLatest: document.getElementById('kpi-latest'),
+      rows: document.getElementById('rows'),
+      btnRefresh: document.getElementById('btn-refresh'),
+    };
+
+    el.sourceUrl.textContent = WEBHOOK_GET_URL;
+
+    let chartPhase = null;
+    let chartSafety = null;
+    let chartDocs = null;
+
+    function normalizeRow(r) {
+      const timestamp = (r.timestamp ?? r.submittedAt ?? r['Laiko žyma'] ?? '').toString().trim();
+      const phase = (r.phase ?? r['Statybos etapas'] ?? r['Vykdomas etapas'] ?? '').toString().trim();
+      const safety = (r.safety ?? r['Darbų sauga'] ?? '').toString().trim();
+      const docs = (r.docs ?? r['Dokumentacija'] ?? '').toString().trim();
+      const notes = (r.notes ?? r['Pastabos'] ?? '').toString().trim();
+      return { timestamp, phase, safety, docs, notes, _raw: r };
+    }
+
+    function parseIso(ts) {
+      const d = new Date(ts);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function groupCounts(items, key) {
+      const map = new Map();
+      for (const it of items) {
+        const val = (it[key] || '(tuščia)').toString();
+        map.set(val, (map.get(val) || 0) + 1);
+      }
+      return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+    }
+
+    function upsertBarChart(existing, canvasId, title, pairs) {
+      const ctx = document.getElementById(canvasId);
+      const labels = pairs.map(([k]) => k);
+      const values = pairs.map(([, v]) => v);
+
+      const data = {
+        labels,
+        datasets: [{
+          label: title,
+          data: values,
+          backgroundColor: 'rgba(37, 99, 235, 0.2)',
+          borderColor: 'rgba(37, 99, 235, 0.9)',
+          borderWidth: 1
+        }]
+      };
+
+      const options = {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (c) => ` ${c.parsed.y}` } }
+        }
+      };
+
+      if (existing) {
+        existing.data = data;
+        existing.options = options;
+        existing.update();
+        return existing;
+      }
+
+      return new Chart(ctx, { type: 'bar', data, options });
+    }
+
+    function renderTable(items) {
+      const sorted = [...items].sort((a, b) => {
+        const da = parseIso(a.timestamp);
+        const db = parseIso(b.timestamp);
+        const ta = da ? da.getTime() : -Infinity;
+        const tb = db ? db.getTime() : -Infinity;
+        return tb - ta;
+      });
+
+      const last25 = sorted.slice(0, 25);
+      el.rows.innerHTML = last25.map((r) => {
+        const d = parseIso(r.timestamp);
+        const tsLabel = d ? d.toLocaleString('lt-LT') : (r.timestamp || '—');
+        const esc = (s) => (s || '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+        return `
+          <tr class="border-b border-slate-100">
+            <td class="py-2 pr-3 whitespace-nowrap text-slate-700">${esc(tsLabel)}</td>
+            <td class="py-2 pr-3 whitespace-nowrap">${esc(r.phase || '—')}</td>
+            <td class="py-2 pr-3 whitespace-nowrap">${esc(r.safety || '—')}</td>
+            <td class="py-2 pr-3 whitespace-nowrap">${esc(r.docs || '—')}</td>
+            <td class="py-2 pr-3 text-slate-700">${esc(r.notes || '')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderKPIs(items) {
+      const total = items.length;
+      const withTs = items.filter(i => !!i.timestamp).length;
+      const noTs = total - withTs;
+
+      el.kpiTotal.textContent = total.toString();
+      el.kpiWithTs.textContent = withTs.toString();
+      el.kpiNoTs.textContent = noTs.toString();
+
+      const newest = [...items]
+        .map(i => ({ i, d: parseIso(i.timestamp) }))
+        .filter(x => x.d)
+        .sort((a, b) => b.d.getTime() - a.d.getTime())[0];
+
+      if (!newest) {
+        el.kpiLatest.textContent = '—';
+        return;
+      }
+
+      el.kpiLatest.textContent = `${newest.d.toLocaleString('lt-LT')} • ${newest.i.phase || '—'} / ${newest.i.safety || '—'} / ${newest.i.docs || '—'}`;
+    }
+
+    async function load() {
+      el.status.innerHTML = '<span class="text-slate-700">Kraunama...</span>';
+      el.btnRefresh.disabled = true;
+      el.btnRefresh.classList.add('opacity-70');
+
+      try {
+        const resp = await fetch(WEBHOOK_GET_URL, { method: 'GET' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
+        const data = await resp.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error('Netikėtas formatas: tikėtasi JSON masyvo (array).');
+        }
+
+        const items = data.map(normalizeRow);
+
+        renderKPIs(items);
+        renderTable(items);
+
+        chartPhase = upsertBarChart(chartPhase, 'chart-phase', 'Statybos etapas', groupCounts(items, 'phase'));
+        chartSafety = upsertBarChart(chartSafety, 'chart-safety', 'Darbų sauga', groupCounts(items, 'safety'));
+        chartDocs = upsertBarChart(chartDocs, 'chart-docs', 'Dokumentacija', groupCounts(items, 'docs'));
+
+        const now = new Date();
+        el.lastRefresh.textContent = now.toLocaleString('lt-LT');
+        el.status.innerHTML = `<span class="text-emerald-700 font-medium">OK</span> · Įkelta: <span class="font-medium">${items.length}</span>`;
+      } catch (e) {
+        console.error(e);
+        el.status.innerHTML = `
+          <div class="text-red-700 font-medium">Nepavyko įkelti duomenų</div>
+          <div class="text-sm text-slate-700 mt-1">Priežastis: <span class="font-mono">${(e && e.message) ? e.message : 'nežinoma'}</span></div>
+          <div class="text-xs text-slate-500 mt-2">Jei atidarote puslapį kaip <span class="font-mono">file://</span>, galimas CORS ribojimas. Patogiau paleisti per vietinį serverį.</div>
+        `;
+      } finally {
+        el.btnRefresh.disabled = false;
+        el.btnRefresh.classList.remove('opacity-70');
+      }
+    }
+
+    el.btnRefresh.addEventListener('click', load);
+    load();
+  </script>
+</body>
+</html>
